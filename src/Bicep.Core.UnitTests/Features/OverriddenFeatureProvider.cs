@@ -52,4 +52,6 @@ public class OverriddenFeatureProvider : IFeatureProvider
 
     public bool ConditionalFlowAnalysisEnabled => overrides.ConditionalFlowAnalysisEnabled ?? features.ConditionalFlowAnalysisEnabled;
 
+    public bool DeploymentModulesEnabled => overrides.DeploymentModulesEnabled ?? features.DeploymentModulesEnabled;
+
 }

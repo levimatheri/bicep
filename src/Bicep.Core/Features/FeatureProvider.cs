@@ -47,5 +47,7 @@ namespace Bicep.Core.Features
         public bool ArtifactAliasesAndRedirectsEnabled => configuration.ExperimentalFeaturesEnabled.ArtifactAliasesAndRedirects;
 
         public bool ConditionalFlowAnalysisEnabled => configuration.ExperimentalFeaturesEnabled.ConditionalFlowAnalysis;
+
+        public bool DeploymentModulesEnabled => configuration.ExperimentalFeaturesEnabled.DeploymentModules;
     }
 }

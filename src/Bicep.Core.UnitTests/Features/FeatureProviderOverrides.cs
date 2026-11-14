@@ -22,4 +22,5 @@ public record FeatureProviderOverrides(
     bool? RuntimeValuesInTagsAndSkuEnabled = default,
     bool? AzExtensionConfigEnabled = default,
     bool? ArtifactAliasesAndRedirectsEnabled = default,
-    bool? ConditionalFlowAnalysisEnabled = default);
+    bool? ConditionalFlowAnalysisEnabled = default,
+    bool? DeploymentModulesEnabled = default);

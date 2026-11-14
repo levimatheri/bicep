@@ -26,5 +26,6 @@ namespace Bicep.Core.Features
         public bool AzExtensionConfigEnabled => features.AzExtensionConfig;
         public bool ArtifactAliasesAndRedirectsEnabled => features.ArtifactAliasesAndRedirects;
         public bool ConditionalFlowAnalysisEnabled => features.ConditionalFlowAnalysis;
+        public bool DeploymentModulesEnabled => features.DeploymentModules;
     }
 }
