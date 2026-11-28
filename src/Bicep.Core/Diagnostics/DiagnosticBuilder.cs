@@ -711,9 +711,11 @@ namespace Bicep.Core.Diagnostics
                 "BCP121",
                 $"Resources: {ToQuotedString(resourceNames)} are defined with this same name in a file. Rename them or split into different modules.");
 
-            public Diagnostic ModuleMultipleDeclarations(IEnumerable<string> moduleNames) => CoreError(
+            public Diagnostic ModuleMultipleDeclarations(IEnumerable<string> moduleNames, bool deploymentModulesEnabled = false) => CoreError(
                 "BCP122",
-                $"Modules: {ToQuotedString(moduleNames)} are defined with this same name and this same scope in a file. Rename them or split into different modules.");
+                deploymentModulesEnabled
+                    ? $"Modules: {ToQuotedString(moduleNames)} are defined with this same name in a file. Module names must be unique regardless of scope."
+                    : $"Modules: {ToQuotedString(moduleNames)} are defined with this same name and this same scope in a file. Rename them or split into different modules.");
 
             public Diagnostic ExpectedNamespaceOrDecoratorName() => CoreError(
                 "BCP123",
@@ -2163,6 +2165,10 @@ namespace Bicep.Core.Diagnostics
             public Diagnostic UnableToDetermineArtifactCacheDirectory() => CoreError(
                 "BCP477",
                 $"Unable to determine the default artifact cache directory because the user profile directory could not be resolved. Set the {BicepEnvironmentVariables.ArtifactCacheDir} environment variable to an absolute path.");
+
+            public Diagnostic DeploymentModulesNotSupportedWithLocalDeploy(string moduleName) => CoreWarning(
+                "BCP478",
+                $"Module \"{moduleName}\" will be deployed as a classic nested deployment because the \"deploymentModules\" experimental feature is not supported with local deploy.");
         }
 
         public static DiagnosticBuilderInternal ForPosition(TextSpan span)
