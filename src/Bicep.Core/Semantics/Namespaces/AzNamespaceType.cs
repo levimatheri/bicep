@@ -284,6 +284,15 @@ namespace Bicep.Core.Semantics.Namespaces
                 }, null)),
             };
 
+            // For modules resource type feature, we only include 'name' and 'location' properties
+            if (model.Features.DeploymentModulesEnabled)
+            {
+                properties = new[]
+                {
+                    new NamedTypeProperty("name", LanguageConstants.String)
+                };
+            }
+
             if (model.TargetScope != ResourceScope.ResourceGroup)
             {
                 // deployments in the 'resourcegroup' scope do not have the 'location' property. All other scopes do.
