@@ -84,7 +84,7 @@ namespace Bicep.Core.IntegrationTests
             }
             """;
 
-        private ServiceBuilder ServicesOn => new ServiceBuilder().WithFeatureOverrides(new(TestContext, DeploymentModulesEnabled: true));
+        private ServiceBuilder ServicesOn => new ServiceBuilder().WithFeatureOverrides(new(DeploymentModulesEnabled: true));
 
         
         [TestMethod]
@@ -104,7 +104,7 @@ namespace Bicep.Core.IntegrationTests
         public void Flag_off_emits_regular_deployments()
         {
             var result = CompilationHelper.Compile(
-                new ServiceBuilder().WithFeatureOverrides(new(TestContext)),
+                new ServiceBuilder().WithFeatureOverrides(new()),
                 ("main.bicep", """
                     module mod 'mod.bicep' = {
                       name: 'mod'
@@ -861,7 +861,7 @@ namespace Bicep.Core.IntegrationTests
         public void Module_extension_configs_are_emitted_under_properties()
         {
             var services = new ServiceBuilder()
-                .WithFeatureOverrides(new(TestContext, DeploymentModulesEnabled: true, ModuleExtensionConfigsEnabled: true))
+                .WithFeatureOverrides(new(DeploymentModulesEnabled: true, ModuleExtensionConfigsEnabled: true))
                 .WithConfigurationPatch(c => c.WithExtensions("""
                     {
                       "az": "builtin:",
@@ -947,7 +947,7 @@ namespace Bicep.Core.IntegrationTests
         public void Local_target_scope_with_flag_on_warns()
         {
             var result = CompilationHelper.Compile(
-                new ServiceBuilder().WithFeatureOverrides(new(TestContext, DeploymentModulesEnabled: true, LocalDeployEnabled: true)),
+                new ServiceBuilder().WithFeatureOverrides(new(DeploymentModulesEnabled: true, LocalDeployEnabled: true)),
                 ("main.bicep", """
                     targetScope = 'local'
 
@@ -962,14 +962,14 @@ namespace Bicep.Core.IntegrationTests
                 ("BCP478", DiagnosticLevel.Warning, "Module \"mod\" will be deployed as a classic nested deployment because the \"deploymentModules\" experimental feature is not supported with local deploy."),
             ]);
             result.Template!.SelectToken("$.artifacts").Should().BeNull();
-            result.Template!.SelectToken("$.resources.type")!.ToString().Should().Be(EmitConstants.NestedDeploymentResourceType);
+            result.Template!.SelectToken("$.resources.mod.type")!.ToString().Should().Be(EmitConstants.NestedDeploymentResourceType);
         }
 
         [TestMethod]
         public void Local_target_scope_with_flag_off_does_not_warn()
         {
             var result = CompilationHelper.Compile(
-                new ServiceBuilder().WithFeatureOverrides(new(TestContext, LocalDeployEnabled: true)),
+                new ServiceBuilder().WithFeatureOverrides(new(LocalDeployEnabled: true)),
                 ("main.bicep", """
                     targetScope = 'local'
 
@@ -1263,7 +1263,7 @@ namespace Bicep.Core.IntegrationTests
         public void Source_map_maps_nested_modules_to_artifacts_entries()
         {
             var services = new ServiceBuilder()
-                .WithFeatureOverrides(new(TestContext, DeploymentModulesEnabled: true, SourceMappingEnabled: true));
+                .WithFeatureOverrides(new(DeploymentModulesEnabled: true, SourceMappingEnabled: true));
 
             var result = CompilationHelper.Compile(
                 services,
