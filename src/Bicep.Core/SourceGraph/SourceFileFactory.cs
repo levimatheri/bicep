@@ -158,7 +158,7 @@ namespace Bicep.Core.SourceGraph
 
                 if (templateObject.ContainsKey(TemplateArtifactStore.ArtifactsPropertyName))
                 {
-                    // The ARM template parser doesn't support artifacts yet.
+                    // TODO: Remove this workaround once we upgrade to an Azure.Deployments.* version whose template parser supports artifacts.
                     var templateWithoutArtifacts = (JObject)templateObject.DeepClone();
                     templateWithoutArtifacts.Remove(TemplateArtifactStore.ArtifactsPropertyName);
                     templateContents = templateWithoutArtifacts.ToString();

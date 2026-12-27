@@ -109,6 +109,8 @@ namespace Bicep.Core.Emit
             var content = writer.TrackingJsonWriter.ToString();
             var template = Template.FromJson<Template>(content);
             var templateJToken = content.FromJson<JToken>();
+            // TODO: Include artifacts in the template hash once we upgrade to an Azure.Deployments.* version whose Template type supports them.
+            // Until then they're dropped here, but changes to them still affect the hash because artifact IDs are content hashes.
             var templateHash = TemplateHelpers.ComputeTemplateHash(template.ToJToken());
             if (templateJToken.SelectToken(GeneratorMetadataPath) is not JObject generatorObject)
             {
