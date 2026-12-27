@@ -76,7 +76,7 @@ namespace Bicep.Core.Emit
 
         public void Write(SourceAwareJsonTextWriter writer)
         {
-            var artifactStore = Context.SemanticModel.Features.DeploymentModulesEnabled && Context.SemanticModel.TargetScope != ResourceScope.Local
+            var artifactStore = Context.SemanticModel.Features.ModulesResourceTypeEnabled
                 ? new TemplateArtifactStore()
                 : null;
 
@@ -91,7 +91,7 @@ namespace Bicep.Core.Emit
             WriteTemplateWithHash(writer);
         }
 
-        private void WriteNested(SourceAwareJsonTextWriter writer, TemplateArtifactStore? artifactStore)
+        private void WriteWithSharedArtifacts(SourceAwareJsonTextWriter writer, TemplateArtifactStore artifactStore)
         {
             var jsonWriter = writer.TrackingJsonWriter;
             var emitter = new ExpressionEmitter(jsonWriter, this.Context);
@@ -192,7 +192,7 @@ namespace Bicep.Core.Emit
                 return;
             }
 
-            emitter.EmitObjectProperty("artifacts", () =>
+            emitter.EmitObjectProperty(TemplateArtifactStore.ArtifactsPropertyName, () =>
             {
                 foreach (var entry in artifactStore.Entries)
                 {
@@ -1566,7 +1566,7 @@ namespace Bicep.Core.Emit
             PositionTrackingJsonTextWriter jsonWriter,
             ExpressionEmitter emitter,
             ISemanticModel moduleSemanticModel,
-            TemplateArtifactStore? store = null)
+            TemplateArtifactStore? store)
         {
             switch (moduleSemanticModel)
             {
@@ -1582,7 +1582,16 @@ namespace Bicep.Core.Emit
                 case SemanticModel bicepModel:
                     var moduleTextWriter = new StringWriter();
                     var moduleJsonWriter = new SourceAwareJsonTextWriter(moduleTextWriter, bicepModel.SourceFile);
-                    new TemplateWriter(bicepModel).WriteNested(moduleJsonWriter, store);
+                    var moduleWriter = new TemplateWriter(bicepModel);
+                    if (store is not null)
+                    {
+                        moduleWriter.WriteWithSharedArtifacts(moduleJsonWriter, store);
+                    }
+                    else
+                    {
+                        // A classic nested deployment is its own root, so its template needs its own artifacts.
+                        moduleWriter.Write(moduleJsonWriter);
+                    }
                     EmitTemplateOrArtifactLink(
                         jsonWriter,
                         emitter,
@@ -1594,6 +1603,12 @@ namespace Bicep.Core.Emit
                 case ArmTemplateSemanticModel armModel:
                     var templateObject = armModel.SourceFile.TemplateObject
                         ?? throw new InvalidOperationException("Expected template to be non-null.");
+                    if (store is not null)
+                    {
+                        EmitArtifactLink(emitter, store.AddCompiledTemplate(templateObject));
+                        break;
+                    }
+
                     EmitTemplateOrArtifactLink(jsonWriter, emitter, templateObject, nestedTrackingWriter: null, store);
                     break;
 
@@ -1611,11 +1626,7 @@ namespace Bicep.Core.Emit
         {
             if (store is not null)
             {
-                var artifactId = store.Add(nestedTemplate, nestedTrackingWriter);
-                emitter.EmitObjectProperty("templateLink", () =>
-                {
-                    emitter.EmitProperty("artifactId", artifactId);
-                });
+                EmitArtifactLink(emitter, store.Add(nestedTemplate, nestedTrackingWriter));
                 return;
             }
 
@@ -1626,6 +1637,12 @@ namespace Bicep.Core.Emit
             }
             nestedTemplate.WriteTo(jsonWriter);
         }
+
+        private static void EmitArtifactLink(ExpressionEmitter emitter, string artifactId)
+            => emitter.EmitObjectProperty("templateLink", () =>
+            {
+                emitter.EmitProperty("artifactId", artifactId);
+            });
 
         private void EmitDeploymentModule(
             PositionTrackingJsonTextWriter jsonWriter,
@@ -1691,7 +1708,7 @@ namespace Bicep.Core.Emit
                 return;
             }
 
-            if (Context.SemanticModel.Features.DeploymentModulesEnabled)
+            if (Context.SemanticModel.Features.ModulesResourceTypeEnabled)
             {
                 EmitDeploymentModule(jsonWriter, module, emitter, artifactStore);
                 return;
@@ -1762,7 +1779,7 @@ namespace Bicep.Core.Emit
 
                     var moduleSemanticModel = GetModuleSemanticModel(moduleSymbol);
 
-                    EmitNestedTemplateOrLink(jsonWriter, emitter, moduleSemanticModel);
+                    EmitNestedTemplateOrLink(jsonWriter, emitter, moduleSemanticModel, artifactStore);
                 });
 
                 this.EmitDependsOn(emitter, module.DependsOn);

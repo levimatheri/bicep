@@ -127,7 +127,7 @@ namespace Bicep.Core.UnitTests.Configuration
           "azExtensionConfig": false,
           "artifactAliasesAndRedirects": false,
           "conditionalFlowAnalysis": false,
-          "deploymentModules": false
+          "modulesResourceType": false
         },
         "formatting": {
           "indentKind": "Space",
@@ -241,7 +241,7 @@ namespace Bicep.Core.UnitTests.Configuration
           "azExtensionConfig": false,
           "artifactAliasesAndRedirects": false,
           "conditionalFlowAnalysis": false,
-          "deploymentModules": false
+          "modulesResourceType": false
         },
         "formatting": {
           "indentKind": "Space",
@@ -377,7 +377,7 @@ namespace Bicep.Core.UnitTests.Configuration
           "azExtensionConfig": false,
           "artifactAliasesAndRedirects": false,
           "conditionalFlowAnalysis": false,
-          "deploymentModules": false
+          "modulesResourceType": false
         },
         "formatting": {
           "indentKind": "Space",
@@ -487,7 +487,7 @@ namespace Bicep.Core.UnitTests.Configuration
                 AzExtensionConfig: false,
                 ArtifactAliasesAndRedirects: false,
                 ConditionalFlowAnalysis: false,
-                DeploymentModules: false);
+                ModulesResourceType: false);
 
             configuration.WithExperimentalFeaturesEnabled(experimentalFeaturesEnabled).Should().HaveContents(/*lang=json,strict*/ """
             {
@@ -582,7 +582,7 @@ namespace Bicep.Core.UnitTests.Configuration
                 "azExtensionConfig": false,
                 "artifactAliasesAndRedirects": false,
                 "conditionalFlowAnalysis": false,
-                "deploymentModules": false
+                "modulesResourceType": false
             },
             "formatting": {
                 "indentKind": "Space",
@@ -970,7 +970,7 @@ namespace Bicep.Core.UnitTests.Configuration
                     "azExtensionConfig": false,
                     "artifactAliasesAndRedirects": false,
                     "conditionalFlowAnalysis": false,
-                    "deploymentModules": false
+                    "modulesResourceType": false
                   },
                   "formatting": {
                     "indentKind": "Space",

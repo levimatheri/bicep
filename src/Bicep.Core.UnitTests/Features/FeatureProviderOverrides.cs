@@ -23,4 +23,4 @@ public record FeatureProviderOverrides(
     bool? AzExtensionConfigEnabled = default,
     bool? ArtifactAliasesAndRedirectsEnabled = default,
     bool? ConditionalFlowAnalysisEnabled = default,
-    bool? DeploymentModulesEnabled = default);
+    bool? ModulesResourceTypeEnabled = default);

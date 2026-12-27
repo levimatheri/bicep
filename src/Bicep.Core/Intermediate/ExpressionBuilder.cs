@@ -528,9 +528,6 @@ public class ExpressionBuilder
 
     private record LoopExpressionContext(string Name, SyntaxBase SourceSyntax, Expression LoopExpression);
 
-    private bool EmitAsDeploymentModule
-        => Context.SemanticModel.Features.DeploymentModulesEnabled && Context.SemanticModel.TargetScope != ResourceScope.Local;
-
     private ObjectPropertyExpression CreateModuleNameExpression(ModuleSymbol symbol, ObjectSyntax objectBody)
     {
         var nameProperty = objectBody.TryGetPropertyByName(AzResourceTypeProvider.ResourceNamePropertyName) is { } namePropertySyntax
@@ -541,7 +538,7 @@ public class ExpressionBuilder
                 Key: new StringLiteralExpression(SourceSyntax: null, Value: AzResourceTypeProvider.ResourceNamePropertyName),
                 Value: ExpressionFactory.CreateGeneratedModuleName(symbol));
 
-        if (!EmitAsDeploymentModule)
+        if (!Context.SemanticModel.Features.ModulesResourceTypeEnabled)
         {
             return nameProperty;
         }

@@ -1192,9 +1192,9 @@
           "type": "boolean",
           "description": "Enables the 'oci:' and 'file:' artifact reference schemes and artifact aliases ('artifacts.aliases', '<alias>::') from REP 0022 (artifact aliases and redirects). See https://aka.ms/bicep/experimental-features#artifactaliasesandredirects"
         },
-        "deploymentModules": {
+        "modulesResourceType": {
           "type": "boolean",
-          "description": "Emits Bicep modules as deployment modules (Microsoft.Resources/deployments/modules), which are excluded from the 800 deployments per scope limit. Requires service support. See https://aka.ms/bicep/experimental-features#deploymentmodules"
+          "description": "Emits Bicep modules as deployment modules (Microsoft.Resources/deployments/modules), which are excluded from the 800 deployments per scope limit. Requires service support. See https://aka.ms/bicep/experimental-features#modulesresourcetype"
         }
       },
       "additionalProperties": false

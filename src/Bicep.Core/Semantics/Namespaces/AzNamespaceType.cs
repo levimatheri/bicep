@@ -285,7 +285,7 @@ namespace Bicep.Core.Semantics.Namespaces
             };
 
             // For modules resource type feature, we only include 'name' and 'location' properties
-            if (model.Features.DeploymentModulesEnabled)
+            if (model.Features.ModulesResourceTypeEnabled)
             {
                 properties = new[]
                 {

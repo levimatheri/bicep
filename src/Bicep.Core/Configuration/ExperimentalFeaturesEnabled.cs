@@ -27,7 +27,7 @@ public record ExperimentalFeaturesEnabled(
     bool AzExtensionConfig,
     bool ArtifactAliasesAndRedirects,
     bool ConditionalFlowAnalysis,
-    bool DeploymentModules)
+    bool ModulesResourceType)
 {
     public static ExperimentalFeaturesEnabled Bind(JsonElement element)
         => element.ToNonNullObject<ExperimentalFeaturesEnabled>();
@@ -52,5 +52,5 @@ public record ExperimentalFeaturesEnabled(
         AzExtensionConfig: false,
         ArtifactAliasesAndRedirects: false,
         ConditionalFlowAnalysis: false,
-        DeploymentModules: false);
+        ModulesResourceType: false);
 }

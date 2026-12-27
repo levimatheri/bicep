@@ -48,6 +48,6 @@ namespace Bicep.Core.Features
 
         public bool ConditionalFlowAnalysisEnabled => configuration.ExperimentalFeaturesEnabled.ConditionalFlowAnalysis;
 
-        public bool DeploymentModulesEnabled => configuration.ExperimentalFeaturesEnabled.DeploymentModules;
+        public bool ModulesResourceTypeEnabled => configuration.ExperimentalFeaturesEnabled.ModulesResourceType;
     }
 }

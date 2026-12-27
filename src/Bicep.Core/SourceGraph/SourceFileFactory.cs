@@ -7,23 +7,20 @@ using Azure.Deployments.Core.Definitions.Schema;
 using Azure.Deployments.Templates.Engines;
 using Bicep.Core.Artifacts.Resolution;
 using Bicep.Core.Configuration;
+using Bicep.Core.Emit;
 using Bicep.Core.Extensions;
 using Bicep.Core.Features;
 using Bicep.Core.Parsing;
 using Bicep.Core.Text;
 using Bicep.IO.Abstraction;
 using Bicep.IO.InMemory;
+using Microsoft.WindowsAzure.ResourceStack.Common.Json;
 using Newtonsoft.Json.Linq;
 
 namespace Bicep.Core.SourceGraph
 {
     public class SourceFileFactory : ISourceFileFactory
     {
-        private static readonly JsonLoadSettings JsonLoadSettings = new()
-        {
-            LineInfoHandling = LineInfoHandling.Ignore,
-        };
-
         private readonly IBicepConfigurationManager configurationManager;
         private readonly IFeatureProviderFactory featureProviderFactory;
         private readonly IAuxiliaryFileCache auxiliaryFileCache;
@@ -156,11 +153,20 @@ namespace Bicep.Core.SourceGraph
         {
             try
             {
-                var template = TemplateEngine.ParseTemplate(fileContents);
+                var templateObject = ParseObject(fileContents);
+                var templateContents = fileContents;
+
+                if (templateObject.ContainsKey(TemplateArtifactStore.ArtifactsPropertyName))
+                {
+                    // The ARM template parser doesn't support artifacts yet.
+                    var templateWithoutArtifacts = (JObject)templateObject.DeepClone();
+                    templateWithoutArtifacts.Remove(TemplateArtifactStore.ArtifactsPropertyName);
+                    templateContents = templateWithoutArtifacts.ToString();
+                }
+
+                var template = TemplateEngine.ParseTemplate(templateContents);
 
                 ValidateTemplate(template);
-
-                var templateObject = ParseObject(fileContents);
 
                 return new(fileHandle, fileContents, template, templateObject);
             }
@@ -185,7 +191,8 @@ namespace Bicep.Core.SourceGraph
             template.Resources = templateResources;
         }
 
-        private static JObject ParseObject(string fileContents) => JObject.Parse(fileContents, JsonLoadSettings);
+        // Unlike JObject.Parse, this preserves strings that look like dates.
+        private static JObject ParseObject(string fileContents) => fileContents.FromJson<JObject>();
 
         // TODO: it might be better to use a language server sepcific file explorer to handle untitled files.
         // Will get this done when removing Workspace.

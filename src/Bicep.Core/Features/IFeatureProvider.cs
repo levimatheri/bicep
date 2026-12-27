@@ -39,7 +39,7 @@ public interface IFeatureProvider
 
     bool ConditionalFlowAnalysisEnabled { get; }
 
-    bool DeploymentModulesEnabled { get; }
+    bool ModulesResourceTypeEnabled { get; }
 
     IEnumerable<(string name, bool impactsCompilation, bool usesExperimentalArmEngineFeature)> EnabledFeatureMetadata
     {
@@ -65,7 +65,7 @@ public interface IFeatureProvider
                 (AzExtensionConfigEnabled, "Enable configuration for the built-in 'az' extension", true, true),
                 (ArtifactAliasesAndRedirectsEnabled, "Enable artifact aliases and redirects", true, false),
                 (ConditionalFlowAnalysisEnabled, "Enable conditional flow analysis", true, false),
-                (DeploymentModulesEnabled, "Enable deployment modules", true, true),
+                (ModulesResourceTypeEnabled, "Enable modules resource type", true, true),
             })
             {
                 if (enabled)
