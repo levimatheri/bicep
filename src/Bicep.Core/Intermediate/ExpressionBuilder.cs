@@ -567,42 +567,30 @@ public class ExpressionBuilder
     }
 
     /// <summary>
-    /// Builds the fully-qualified scope ID (e.g. '/subscriptions/{id}/resourceGroups/{name}') a deployment module targets.
+    /// Builds the properties of the scope a deployment module targets, in the 'ResourceScope' format defined by REP 0015 (https://github.com/Azure/bicep-reps/pull/15).
     /// </summary>
-    public LanguageExpression BuildDeploymentModuleScopeId(DeclaredModuleExpression module)
+    // TODO: Emit scope functions directly (e.g. "[resourceGroup('rg')]") once the backend returns this format from them.
+    public IEnumerable<(string name, LanguageExpression value)> BuildDeploymentModuleScopeProperties(DeclaredModuleExpression module)
     {
         var scopeData = module.ScopeData;
-        var newContext = module.BodySyntax;
         var converter = new ExpressionConverter(Context);
 
-        LanguageExpression ConvertScopeProperty(SyntaxBase property)
-            => converter.GetConverter(TryGetReplacementContext(property, scopeData.IndexExpression, newContext)).ConvertExpression(property);
+        LanguageExpression ConvertOrGetCurrent(SyntaxBase? property, string scopeFunction, string scopeFunctionProperty)
+            => property is not null
+                ? converter.GetConverter(TryGetReplacementContext(property, scopeData.IndexExpression, module.BodySyntax)).ConvertExpression(property)
+                : new FunctionExpression(scopeFunction, [], [new JTokenExpression(scopeFunctionProperty)]);
 
-        switch (scopeData.RequestedScope)
+        (string, LanguageExpression) ScopeType(string value) => ("scopeType", new JTokenExpression(value));
+        (string, LanguageExpression) SubscriptionId() => ("subscriptionId", ConvertOrGetCurrent(scopeData.SubscriptionIdProperty, "subscription", "subscriptionId"));
+
+        return scopeData.RequestedScope switch
         {
-            case ResourceScope.Tenant:
-                return new JTokenExpression("/");
-            case ResourceScope.ManagementGroup:
-                return scopeData.ManagementGroupNameProperty is { } mgName
-                    ? converter.GetConverter(TryGetReplacementContext(mgName, scopeData.IndexExpression, newContext)).GenerateManagementGroupResourceId(mgName, fullyQualified: true)
-                    : ExpressionConverter.GenerateCurrentManagementGroupId();
-            case ResourceScope.Subscription:
-                return scopeData.SubscriptionIdProperty is { } subscriptionId
-                    ? new FunctionExpression("format", [new JTokenExpression("/subscriptions/{0}"), ConvertScopeProperty(subscriptionId)], [])
-                    : new FunctionExpression("subscription", [], [new JTokenExpression("id")]);
-            case ResourceScope.ResourceGroup:
-                if (scopeData.ResourceGroupProperty is not { } resourceGroup)
-                {
-                    return new FunctionExpression("resourceGroup", [], [new JTokenExpression("id")]);
-                }
-
-                var subscriptionIdExpression = scopeData.SubscriptionIdProperty is { } rgSubscriptionId
-                    ? ConvertScopeProperty(rgSubscriptionId)
-                    : new FunctionExpression("subscription", [], [new JTokenExpression("subscriptionId")]);
-                return ExpressionConverter.GenerateResourceGroupScope(subscriptionIdExpression, ConvertScopeProperty(resourceGroup));
-            default:
-                throw new InvalidOperationException($"Cannot format deployment module scope ID for scope {scopeData.RequestedScope}");
-        }
+            ResourceScope.Tenant => [ScopeType("tenant")],
+            ResourceScope.ManagementGroup => [ScopeType("managementGroup"), ("managementGroupId", ConvertOrGetCurrent(scopeData.ManagementGroupNameProperty, "managementGroup", "name"))],
+            ResourceScope.Subscription => [ScopeType("subscription"), SubscriptionId()],
+            ResourceScope.ResourceGroup => [ScopeType("resourceGroup"), SubscriptionId(), ("resourceGroup", ConvertOrGetCurrent(scopeData.ResourceGroupProperty, "resourceGroup", "name"))],
+            _ => throw new InvalidOperationException($"Cannot format deployment module scope for scope {scopeData.RequestedScope}"),
+        };
     }
 
     private DeclaredModuleExpression ConvertModule(ModuleDeclarationSyntax syntax)

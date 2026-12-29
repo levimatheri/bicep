@@ -1,0 +1,71 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.50.82.63587",
+      "templateHash": "2359196916915355667"
+    }
+  },
+  "parameters": {
+    "text": {
+      "type": "string",
+      "defaultValue": "default"
+    }
+  },
+  "resources": {
+    "leaf": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('leaf-{0}', uniqueString('leaf', deployment().name))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "text": {
+            "value": "[parameters('text')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.50.82.63587",
+              "templateHash": "13706433959646787123"
+            }
+          },
+          "parameters": {
+            "text": {
+              "type": "string",
+              "defaultValue": "default"
+            }
+          },
+          "resources": {},
+          "outputs": {
+            "text": {
+              "type": "string",
+              "value": "[parameters('text')]"
+            },
+            "secret": {
+              "type": "securestring",
+              "value": "[parameters('text')]"
+            }
+          }
+        }
+      }
+    }
+  },
+  "outputs": {
+    "text": {
+      "type": "string",
+      "value": "[reference('leaf').outputs.text.value]"
+    }
+  }
+}

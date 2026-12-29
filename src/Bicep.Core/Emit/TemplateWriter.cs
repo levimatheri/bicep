@@ -1676,7 +1676,10 @@ namespace Bicep.Core.Emit
                 {
                     emitter.EmitObjectProperty("resourceScope", () =>
                     {
-                        emitter.EmitProperty("id", ExpressionBuilder.BuildDeploymentModuleScopeId(module));
+                        foreach (var (name, value) in ExpressionBuilder.BuildDeploymentModuleScopeProperties(module))
+                        {
+                            emitter.EmitProperty(name, value);
+                        }
                     });
 
                     EmitModuleParameters(emitter, module);
@@ -1781,7 +1784,7 @@ namespace Bicep.Core.Emit
 
                     var moduleSemanticModel = GetModuleSemanticModel(moduleSymbol);
 
-                    EmitNestedTemplateOrLink(jsonWriter, emitter, moduleSemanticModel, artifactStore);
+                    EmitNestedTemplateOrLink(jsonWriter, emitter, moduleSemanticModel, store: null);
                 });
 
                 this.EmitDependsOn(emitter, module.DependsOn);

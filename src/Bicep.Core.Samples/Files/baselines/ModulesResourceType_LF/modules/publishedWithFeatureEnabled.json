@@ -1,0 +1,87 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.1-experimental",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_EXPERIMENTAL_WARNING": "This template uses ARM features that are experimental. Experimental features should be enabled for testing purposes only, as there are no guarantees about the quality or stability of these features. Do not enable these settings for any production usage, or your production environment may be subject to breaking.",
+    "_EXPERIMENTAL_FEATURES_ENABLED": [
+      "Enable modules resource type"
+    ],
+    "_generator": {
+      "name": "bicep",
+      "version": "0.50.82.63587",
+      "templateHash": "9593230931238925030"
+    }
+  },
+  "parameters": {
+    "text": {
+      "type": "string",
+      "defaultValue": "default"
+    }
+  },
+  "resources": {
+    "leaf": {
+      "type": "Microsoft.Resources/deployments/modules",
+      "apiVersion": "2026-10-05-preview",
+      "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('leaf-{0}', uniqueString('leaf', deployment().name)))]",
+      "properties": {
+        "resourceScope": {
+          "scopeType": "resourceGroup",
+          "subscriptionId": "[subscription().subscriptionId]",
+          "resourceGroup": "[resourceGroup().name]"
+        },
+        "parameters": {
+          "text": {
+            "value": "[parameters('text')]"
+          }
+        },
+        "templateLink": {
+          "artifactId": "a953bb79dee556387acb06e6ebe4f0f5b366894691a9548fba231277f0d78f55"
+        }
+      }
+    }
+  },
+  "outputs": {
+    "text": {
+      "type": "string",
+      "value": "[reference('leaf').outputs.text.value]"
+    }
+  },
+  "artifacts": {
+    "a953bb79dee556387acb06e6ebe4f0f5b366894691a9548fba231277f0d78f55": {
+      "value": {
+        "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+        "languageVersion": "2.1-experimental",
+        "contentVersion": "1.0.0.0",
+        "metadata": {
+          "_EXPERIMENTAL_WARNING": "This template uses ARM features that are experimental. Experimental features should be enabled for testing purposes only, as there are no guarantees about the quality or stability of these features. Do not enable these settings for any production usage, or your production environment may be subject to breaking.",
+          "_EXPERIMENTAL_FEATURES_ENABLED": [
+            "Enable modules resource type"
+          ],
+          "_generator": {
+            "name": "bicep",
+            "version": "0.50.82.63587",
+            "templateHash": "249307874831856961"
+          }
+        },
+        "parameters": {
+          "text": {
+            "type": "string",
+            "defaultValue": "default"
+          }
+        },
+        "resources": {},
+        "outputs": {
+          "text": {
+            "type": "string",
+            "value": "[parameters('text')]"
+          },
+          "secret": {
+            "type": "securestring",
+            "value": "[parameters('text')]"
+          }
+        }
+      }
+    }
+  }
+}

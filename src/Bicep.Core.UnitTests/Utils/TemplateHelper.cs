@@ -8,6 +8,8 @@ using Azure.Deployments.Templates.Engines;
 using Bicep.Core.Emit;
 using Bicep.Core.Features;
 using FluentAssertions;
+using Microsoft.WindowsAzure.ResourceStack.Common.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Bicep.Core.UnitTests.Utils
 {
@@ -29,6 +31,19 @@ namespace Bicep.Core.UnitTests.Utils
         /// </summary>
         public static void TemplateShouldBeValid(string templateString, IFeatureProvider features)
         {
+            // TODO: Remove this once we upgrade to an Azure.Deployments.* version whose template parser supports artifacts.
+            var templateObject = templateString.FromJson<JObject>();
+            if (templateObject[TemplateArtifactStore.ArtifactsPropertyName] is JObject artifacts)
+            {
+                foreach (var artifact in artifacts.PropertyValues())
+                {
+                    TemplateShouldBeValid(artifact["value"]!.ToString(), features);
+                }
+
+                templateObject.Remove(TemplateArtifactStore.ArtifactsPropertyName);
+                templateString = templateObject.ToString();
+            }
+
             Template? template = null;
             FluentActions.Invoking(() => template = TemplateEngine.ParseTemplate(templateString))
                 .Should().NotThrow("template can be parsed successfully");

@@ -98,6 +98,8 @@ namespace Bicep.Core.Samples
 
         public static DataSet Modules_CRLF => CreateDataSet();
 
+        public static DataSet ModulesResourceType_LF => CreateDataSet();
+
         public static DataSet ModulesSubscription_LF => CreateDataSet();
 
         public static DataSet ModulesWithScopes_LF => CreateDataSet();

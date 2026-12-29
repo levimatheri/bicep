@@ -2,8 +2,6 @@
 // Licensed under the MIT License.
 
 using Bicep.Core.Diagnostics;
-using Bicep.Core.Emit;
-using Bicep.Core.IntegrationTests.Extensibility;
 using Bicep.Core.UnitTests;
 using Bicep.Core.UnitTests.Assertions;
 using Bicep.Core.UnitTests.Utils;
@@ -59,25 +57,29 @@ namespace Bicep.Core.IntegrationTests
                     """),
                 ("leaf.bicep", ""));
 
-            // Generator and experimental feature metadata isn't relevant here.
-            template.Descendants().OfType<JProperty>().Where(x => x.Name == "metadata").ToList().ForEach(x => x.Remove());
-
-            // Artifact IDs are the SHA-256 hashes of the artifacts' minified content, including metadata.
+            // Artifact IDs are the SHA-256 hashes of the artifacts' minified content.
             const string leafId = "f598304bf55d9b5781068e6201387e5d7fdc15f7103c8dfcd6f1f36a3326bfa9";
-            const string outerId = "4d172d98edd91dc9079c6d2f3cd27ccd9bbdf8ea0a98abf3fb478cff44d1c2f6";
+            const string outerId = "5f29d30d53917c0fe907f09d7a0d7bba979b9592f034ff5cdaf846ddf8142cd0";
+
+            const string experimentalWarning = "This template uses ARM features that are experimental. Experimental features should be enabled for testing purposes only, as there are no guarantees about the quality or stability of these features. Do not enable these settings for any production usage, or your production environment may be subject to breaking.";
 
             template.ToString().Should().DeepEqualJson($$"""
             {
               "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
               "languageVersion": "2.1-experimental",
               "contentVersion": "1.0.0.0",
+              "metadata": {
+                "_EXPERIMENTAL_WARNING": "{{experimentalWarning}}",
+                "_EXPERIMENTAL_FEATURES_ENABLED": ["Enable modules resource type"],
+                "_generator": { "name": "bicep", "version": "dev", "templateHash": "2109333889735382533" }
+              },
               "resources": {
                 "outer": {
                   "type": "Microsoft.Resources/deployments/modules",
                   "apiVersion": "2026-10-05-preview",
                   "name": "[format('{0}/{1}', split(deployment().name, '/')[0], 'outer')]",
                   "properties": {
-                    "resourceScope": { "id": "[resourceGroup().id]" },
+                    "resourceScope": { "scopeType": "resourceGroup", "subscriptionId": "[subscription().subscriptionId]", "resourceGroup": "[resourceGroup().name]" },
                     "parameters": { "p": { "value": "v" } },
                     "templateLink": { "artifactId": "{{outerId}}" }
                   }
@@ -87,7 +89,7 @@ namespace Bicep.Core.IntegrationTests
                   "apiVersion": "2026-10-05-preview",
                   "name": "[format('{0}/{1}', split(deployment().name, '/')[0], 'leaf')]",
                   "properties": {
-                    "resourceScope": { "id": "[resourceGroup().id]" },
+                    "resourceScope": { "scopeType": "resourceGroup", "subscriptionId": "[subscription().subscriptionId]", "resourceGroup": "[resourceGroup().name]" },
                     "templateLink": { "artifactId": "{{leafId}}" }
                   }
                 }
@@ -101,6 +103,11 @@ namespace Bicep.Core.IntegrationTests
                     "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
                     "languageVersion": "2.1-experimental",
                     "contentVersion": "1.0.0.0",
+                    "metadata": {
+                      "_EXPERIMENTAL_WARNING": "{{experimentalWarning}}",
+                      "_EXPERIMENTAL_FEATURES_ENABLED": ["Enable modules resource type"],
+                      "_generator": { "name": "bicep", "version": "dev", "templateHash": "12116482876536332082" }
+                    },
                     "resources": {}
                   }
                 },
@@ -109,6 +116,11 @@ namespace Bicep.Core.IntegrationTests
                     "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
                     "languageVersion": "2.1-experimental",
                     "contentVersion": "1.0.0.0",
+                    "metadata": {
+                      "_EXPERIMENTAL_WARNING": "{{experimentalWarning}}",
+                      "_EXPERIMENTAL_FEATURES_ENABLED": ["Enable modules resource type"],
+                      "_generator": { "name": "bicep", "version": "dev", "templateHash": "5451641967324260779" }
+                    },
                     "parameters": { "p": { "type": "string" } },
                     "resources": {
                       "inner": {
@@ -116,7 +128,7 @@ namespace Bicep.Core.IntegrationTests
                         "apiVersion": "2026-10-05-preview",
                         "name": "[format('{0}/{1}', split(deployment().name, '/')[0], 'inner')]",
                         "properties": {
-                          "resourceScope": { "id": "[resourceGroup().id]" },
+                          "resourceScope": { "scopeType": "resourceGroup", "subscriptionId": "[subscription().subscriptionId]", "resourceGroup": "[resourceGroup().name]" },
                           "templateLink": { "artifactId": "{{leafId}}" }
                         }
                       }
@@ -130,35 +142,157 @@ namespace Bicep.Core.IntegrationTests
         }
 
         [TestMethod]
-        [DataRow("resourceGroup", "resourceGroup", "", "[resourceGroup().id]")]
-        [DataRow("resourceGroup", "resourceGroup", "scope: resourceGroup('rg')", "[format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, 'rg')]")]
-        [DataRow("resourceGroup", "resourceGroup", "scope: resourceGroup('sub', 'rg')", "[format('/subscriptions/{0}/resourceGroups/{1}', 'sub', 'rg')]")]
-        [DataRow("subscription", "subscription", "", "[subscription().id]")]
-        [DataRow("subscription", "subscription", "scope: subscription('sub')", "[format('/subscriptions/{0}', 'sub')]")]
-        [DataRow("subscription", "tenant", "scope: tenant()", "/")]
-        [DataRow("managementGroup", "managementGroup", "", "[managementGroup().id]")]
-        [DataRow("managementGroup", "managementGroup", "scope: managementGroup('mg')", "[tenantResourceId('Microsoft.Management/managementGroups', 'mg')]")]
-        [DataRow("tenant", "managementGroup", "scope: managementGroup('mg')", "[tenantResourceId('Microsoft.Management/managementGroups', 'mg')]")]
-        [DataRow("tenant", "managementGroup", "scope: existingMg", "[tenantResourceId('Microsoft.Management/managementGroups', 'mg')]")]
-        public void Module_scope_is_emitted_as_resource_scope_id(string targetScope, string moduleTargetScope, string scopeProperty, string expectedId)
+        public void Resource_group_scopes()
         {
             var template = Compile(
                 FlagOn,
-                ("main.bicep", $$"""
-                    targetScope = '{{targetScope}}'
+                ("main.bicep", """
+                    module current 'mod.bicep' = {}
 
-                    resource existingMg 'Microsoft.Management/managementGroups@2023-04-01' existing = {
-                      scope: tenant()
-                      name: 'mg'
+                    module otherGroup 'mod.bicep' = {
+                      scope: resourceGroup('rg')
                     }
 
-                    module mod 'mod.bicep' = {
-                      {{scopeProperty}}
+                    module otherSubscription 'mod.bicep' = {
+                      scope: resourceGroup('sub', 'rg')
                     }
                     """),
-                ("mod.bicep", $"targetScope = '{moduleTargetScope}'"));
+                ("mod.bicep", "targetScope = 'resourceGroup'"));
 
-            template.SelectToken("resources.mod.properties.resourceScope.id")!.ToString().Should().Be(expectedId);
+            var resources = template["resources"]!;
+            resources["current"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "scopeType": "resourceGroup",
+              "subscriptionId": "[subscription().subscriptionId]",
+              "resourceGroup": "[resourceGroup().name]"
+            }
+            """);
+
+            resources["otherGroup"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "scopeType": "resourceGroup",
+              "subscriptionId": "[subscription().subscriptionId]",
+              "resourceGroup": "rg"
+            }
+            """);
+
+            resources["otherSubscription"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "scopeType": "resourceGroup",
+              "subscriptionId": "sub",
+              "resourceGroup": "rg"
+            }
+            """);
+        }
+
+        [TestMethod]
+        public void Subscription_scopes()
+        {
+            var template = Compile(
+                FlagOn,
+                ("main.bicep", """
+                    targetScope = 'subscription'
+
+                    module current 'mod.bicep' = {}
+
+                    module other 'mod.bicep' = {
+                      scope: subscription('sub')
+                    }
+                    """),
+                ("mod.bicep", "targetScope = 'subscription'"));
+
+            var resources = template["resources"]!;
+            resources["current"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "scopeType": "subscription",
+              "subscriptionId": "[subscription().subscriptionId]"
+            }
+            """);
+
+            resources["other"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "scopeType": "subscription",
+              "subscriptionId": "sub"
+            }
+            """);
+        }
+
+        [TestMethod]
+        public void Management_group_scopes()
+        {
+            var template = Compile(
+                FlagOn,
+                ("main.bicep", """
+                    targetScope = 'managementGroup'
+
+                    resource existingGroup 'Microsoft.Management/managementGroups@2023-04-01' existing = {
+                      scope: tenant()
+                      name: 'existing-mg'
+                    }
+
+                    module current 'mod.bicep' = {}
+
+                    module other 'mod.bicep' = {
+                      scope: managementGroup('mg')
+                    }
+
+                    module viaExisting 'mod.bicep' = {
+                      scope: existingGroup
+                    }
+                    """),
+                ("mod.bicep", "targetScope = 'managementGroup'"));
+
+            var resources = template["resources"]!;
+            resources["current"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "scopeType": "managementGroup",
+              "managementGroupId": "[managementGroup().name]"
+            }
+            """);
+
+            resources["other"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "scopeType": "managementGroup",
+              "managementGroupId": "mg"
+            }
+            """);
+
+            resources["viaExisting"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "scopeType": "managementGroup",
+              "managementGroupId": "existing-mg"
+            }
+            """);
+        }
+
+        [TestMethod]
+        public void Tenant_scopes()
+        {
+            var template = Compile(
+                FlagOn,
+                ("main.bicep", """
+                    targetScope = 'tenant'
+
+                    module current 'mod.bicep' = {}
+
+                    module explicit 'mod.bicep' = {
+                      scope: tenant()
+                    }
+                    """),
+                ("mod.bicep", "targetScope = 'tenant'"));
+
+            var resources = template["resources"]!;
+            resources["current"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "scopeType": "tenant"
+            }
+            """);
+
+            resources["explicit"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "scopeType": "tenant"
+            }
+            """);
         }
 
         [TestMethod]
@@ -184,7 +318,13 @@ namespace Bicep.Core.IntegrationTests
             var module = template["resources"]!["mods"]!;
             module["copy"]!.ToString().Should().DeepEqualJson("""{ "name": "mods", "count": "[length(parameters('names'))]" }""");
             module["name"]!.ToString().Should().Be("[format('{0}/{1}', split(deployment().name, '/')[0], format('mods-{0}-{1}', copyIndex(), uniqueString('mods', deployment().name)))]");
-            module.SelectToken("properties.resourceScope.id")!.ToString().Should().Be("[format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('names')[copyIndex()])]");
+            module.SelectToken("properties.resourceScope")!.ToString().Should().DeepEqualJson("""
+            {
+              "scopeType": "resourceGroup",
+              "subscriptionId": "[subscription().subscriptionId]",
+              "resourceGroup": "[parameters('names')[copyIndex()]]"
+            }
+            """);
         }
 
         [TestMethod]
@@ -236,37 +376,6 @@ namespace Bicep.Core.IntegrationTests
             template["artifacts"].Should().BeNull();
             template.SelectToken("resources.mod.type")!.ToString().Should().Be("Microsoft.Resources/deployments/modules");
             template.SelectToken("resources.mod.properties.templateLink")!.ToString().Should().DeepEqualJson($$"""{ "id": "{{templateSpecId}}" }""");
-        }
-
-        [TestMethod]
-        public void Source_map_maps_nested_modules_to_artifacts_entries()
-        {
-            var result = CompilationHelper.Compile(
-                new ServiceBuilder().WithFeatureOverrides(new(ModulesResourceTypeEnabled: true, SourceMappingEnabled: true)),
-                ("main.bicep", "module outer 'outer.bicep' = {}"),
-                ("outer.bicep", """
-                    module inner 'inner.bicep' = {
-                      params: {
-                        val: 'hello'
-                      }
-                    }
-                    """),
-                ("inner.bicep", """
-                    param val string
-                    output echoed string = val
-                    """));
-
-            using var stringWriter = new StringWriter();
-            var sourceMap = new TemplateEmitter(result.Compilation.GetEntrypointSemanticModel()).Emit(stringWriter).SourceMap!;
-
-            var jsonLines = stringWriter.ToString().Split(Environment.NewLine);
-            var artifactsLine = Array.FindIndex(jsonLines, line => line.Contains("\"artifacts\":"));
-            var outerMap = sourceMap.Entries.Single(e => e.FilePath == "outer.bicep").SourceMap;
-            var innerMap = sourceMap.Entries.Single(e => e.FilePath == "inner.bicep").SourceMap;
-
-            outerMap.Concat(innerMap).Should().OnlyContain(m => m.TargetLine > artifactsLine);
-            outerMap.Where(m => m.SourceLine == 2).Select(m => jsonLines[m.TargetLine]).Should().Contain(line => line.Contains("\"hello\""));
-            innerMap.Where(m => m.SourceLine == 1).Select(m => jsonLines[m.TargetLine]).Should().Contain(line => line.Contains("[parameters('val')]"));
         }
 
         [TestMethod]
@@ -339,92 +448,120 @@ namespace Bicep.Core.IntegrationTests
             ]);
         }
 
+        // Published modules are referenced as compiled JSON. The one used below contains another module.
+        private const string PublishedModule = "module leaf 'leaf.bicep' = {}";
+
+        // The date verifies that loading a published module doesn't change its content, which would change its artifact IDs.
+        private const string Leaf = "output createdOn string = '2020-01-01T10:00:00.000+02:00'";
+
         [TestMethod]
-        public void Published_modules_compile_to_the_same_template_as_their_source()
+        public void Flag_on_referencing_module_published_with_flag_off()
         {
-            // The date verifies that loading published JSON doesn't change its content, which would change its hash.
-            const string leaf = "output createdOn string = '2020-01-01T10:00:00.000+02:00'";
-            const string middle = "module leaf 'leaf.bicep' = {}";
+            var published = Compile(FlagOff, ("main.bicep", PublishedModule), ("leaf.bicep", Leaf));
 
-            var fromSource = Compile(
+            var template = Compile(
                 FlagOn,
-                ("main.bicep", """
-                    module outer 'outer.bicep' = {}
-                    module leaf 'leaf.bicep' = {}
-                    """),
-                ("outer.bicep", "module middle 'middle.bicep' = {}"),
-                ("middle.bicep", middle),
-                ("leaf.bicep", leaf));
+                ("main.bicep", "module mod 'published.json' = {}"),
+                ("published.json", published.ToString()));
 
-            // Compile each level separately, referencing the published output of the level below.
-            var publishedMiddle = Compile(FlagOn, ("main.bicep", middle), ("leaf.bicep", leaf));
-            var publishedOuter = Compile(FlagOn, ("main.bicep", "module middle 'middle.json' = {}"), ("middle.json", publishedMiddle.ToString()));
-            var fromPublished = Compile(
-                FlagOn,
-                ("main.bicep", """
-                    module outer 'outer.json' = {}
-                    module leaf 'leaf.bicep' = {}
-                    """),
-                ("outer.json", publishedOuter.ToString()),
-                ("leaf.bicep", leaf));
+            // The published module becomes an artifact, unchanged.
+            var mod = template["resources"]!["mod"]!;
+            var modId = mod["properties"]!["templateLink"]!["artifactId"]!;
 
-            ((JObject)fromPublished["artifacts"]!).Count.Should().Be(3);
-            fromPublished.ToString().Should().Be(fromSource.ToString());
+            mod["type"]!.ToString().Should().Be("Microsoft.Resources/deployments/modules");
+            template["artifacts"].Should().DeepEqual($$"""
+            {
+              "{{modId}}": { "value": {{published}} }
+            }
+            """.FromJson<JObject>());
         }
 
         [TestMethod]
-        [DataRow("mod.bicep")]
-        [DataRow("mod.json")]
-        public async Task Classic_deployments_keep_the_artifacts_of_their_own_template(string moduleFile)
+        public void Flag_on_referencing_module_published_with_flag_on()
         {
-            const string module = "module leaf 'leaf.bicep' = {}";
-            var published = Compile(FlagOn, ("main.bicep", module), ("leaf.bicep", ""));
+            var published = Compile(FlagOn, ("main.bicep", PublishedModule), ("leaf.bicep", Leaf));
 
-            // The feature is only enabled for the referenced module.
+            var template = Compile(
+                FlagOn,
+                ("main.bicep", """
+                    module mod 'published.json' = {}
+                    module leaf 'leaf.bicep' = {}
+                    """),
+                ("published.json", published.ToString()),
+                ("leaf.bicep", Leaf));
+
+            var modId = template["resources"]!["mod"]!["properties"]!["templateLink"]!["artifactId"]!.ToString();
+            var leafId = template["resources"]!["leaf"]!["properties"]!["templateLink"]!["artifactId"]!.ToString();
+            var artifacts = (JObject)template["artifacts"]!;
+
+            // The published module's artifacts move to the root, where they're shared with identical local modules.
+            artifacts.Properties().Select(x => x.Name).Should().BeEquivalentTo([modId, leafId]);
+            artifacts[leafId].Should().DeepEqual(published["artifacts"]![leafId]!);
+
+            // The published module still links to its leaf, but no longer has its own artifacts.
+            artifacts[modId]!["value"]!["resources"].Should().DeepEqual(published["resources"]!);
+            artifacts[modId]!["value"]!["artifacts"].Should().BeNull();
+        }
+
+        [TestMethod]
+        public async Task Flag_on_referencing_local_module_with_flag_off()
+        {
             var result = await TestCompiler.ForMockFileSystemCompilation().Compile(
-                ("main.bicep", $"module mod 'nested/{moduleFile}' = {{}}"),
-                ("nested/bicepconfig.json", """{ "experimentalFeaturesEnabled": { "modulesResourceType": true } }"""),
-                ("nested/mod.bicep", module),
-                ("nested/mod.json", published.ToString()),
+                ("bicepconfig.json", """{ "experimentalFeaturesEnabled": { "modulesResourceType": true } }"""),
+                ("main.bicep", "module mod 'nested/mod.bicep' = {}"),
+                ("nested/bicepconfig.json", """{ "experimentalFeaturesEnabled": { "modulesResourceType": false } }"""),
+                ("nested/mod.bicep", "module leaf 'leaf.bicep' = {}"),
                 ("nested/leaf.bicep", ""));
 
             var template = result.Compilation.Emitter.Template().Template!.FromJson<JObject>();
-            template["artifacts"].Should().BeNull();
-            template.SelectToken("resources.mod.type")!.ToString().Should().Be("Microsoft.Resources/deployments");
-            template.SelectToken("resources.mod.properties.template")!.ToString().Should().Be(published.ToString());
+            var modId = template["resources"]!["mod"]!["properties"]!["templateLink"]!["artifactId"]!.ToString();
+            var artifacts = (JObject)template["artifacts"]!;
+
+            // The local module is the only artifact. Its own module is a classic deployment, which can't link to the root's artifacts.
+            artifacts.Properties().Select(x => x.Name).Should().Equal(modId);
+            var leaf = artifacts[modId]!["value"]!["resources"]!["leaf"]!;
+
+            leaf["type"]!.ToString().Should().Be("Microsoft.Resources/deployments");
+            leaf["properties"]!["template"].Should().NotBeNull();
+            leaf["properties"]!["templateLink"].Should().BeNull();
         }
 
         [TestMethod]
-        public void Local_deploy_keeps_the_artifacts_of_referenced_modules()
+        public void Artifact_ids_of_published_modules_are_preserved()
         {
-            var published = Compile(FlagOn, ("main.bicep", "module leaf 'leaf.bicep' = {}"), ("leaf.bicep", ""));
+            var template = Compile(
+                FlagOn,
+                ("main.bicep", "module mod 'published.json' = {}"),
+                ("published.json", """
+                    {
+                      "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                      "contentVersion": "1.0.0.0",
+                      "resources": [],
+                      "artifacts": {
+                        "customId": { "value": { "contentVersion": "1.0.0.0" } }
+                      }
+                    }
+                    """));
+
+            template["artifacts"]!["customId"]!["value"]!["contentVersion"]!.ToString().Should().Be("1.0.0.0");
+        }
+
+        [TestMethod]
+        public void Flag_off_referencing_module_published_with_flag_on()
+        {
+            var published = Compile(FlagOn, ("main.bicep", PublishedModule), ("leaf.bicep", Leaf));
 
             var template = Compile(
-                new ServiceBuilder().WithFeatureOverrides(new(LocalDeployEnabled: true)),
-                ("main.bicep", """
-                    targetScope = 'local'
+                FlagOff,
+                ("main.bicep", "module mod 'published.json' = {}"),
+                ("published.json", published.ToString()));
 
-                    module mod 'mod.json' = {
-                      name: 'mod'
-                      scope: resourceGroup('00000000-0000-0000-0000-000000000000', 'rg')
-                    }
-                    """),
-                ("mod.json", published.ToString()));
+            // The published module is embedded in a classic deployment, unchanged, and keeps its own artifacts.
+            var mod = template["resources"]!["mod"]!;
 
-            var artifacts = (JObject)template.SelectToken("resources.mod.properties.template.artifacts")!;
-            artifacts.Properties().Select(x => x.Name).Should().Equal(((JObject)published["artifacts"]!).Properties().Select(x => x.Name));
-        }
-
-        [TestMethod]
-        public void Classic_deployments_inside_a_published_module_are_not_modified()
-        {
-            var deploymentModule = Compile(FlagOn, ("main.bicep", "module leaf 'leaf.bicep' = {}"), ("leaf.bicep", ""));
-            var classic = Compile(FlagOff, ("main.bicep", "module nested 'nested.json' = {}"), ("nested.json", deploymentModule.ToString()));
-
-            var template = Compile(FlagOn, ("main.bicep", "module mod 'mod.json' = {}"), ("mod.json", classic.ToString()));
-
-            var artifact = ((JObject)template["artifacts"]!).PropertyValues().Should().ContainSingle().Subject;
-            artifact["value"]!.ToString().Should().Be(classic.ToString());
+            mod["type"]!.ToString().Should().Be("Microsoft.Resources/deployments");
+            mod["properties"]!["template"]!.ToString().Should().Be(published.ToString());
+            template["artifacts"].Should().BeNull();
         }
     }
 }

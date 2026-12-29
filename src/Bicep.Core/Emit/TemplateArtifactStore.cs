@@ -9,9 +9,8 @@ using Newtonsoft.Json.Linq;
 namespace Bicep.Core.Emit
 {
     /// <summary>
-    /// A content-addressed store of nested module templates shared across all levels of a compilation.
-    /// Each template body is stored once, under the SHA-256 hash of its content, and referenced via <c>templateLink.artifactId</c>.
-    /// Because IDs depend only on content, artifacts from separately compiled templates can be merged without rewriting any links.
+    /// A store of nested module templates shared across all levels of a compilation, referenced via <c>templateLink.artifactId</c>.
+    /// Templates are identified by the SHA-256 hash of their content, so identical templates are only stored once.
     /// </summary>
     public sealed class TemplateArtifactStore
     {
@@ -28,12 +27,7 @@ namespace Bicep.Core.Emit
         public string Add(JToken content, PositionTrackingJsonTextWriter? trackingJsonWriter = null)
         {
             var id = ComputeArtifactId(content);
-            var entry = new ArtifactEntry(id, content, trackingJsonWriter);
-
-            if (entriesById.TryAdd(id, entry))
-            {
-                entries.Add(entry);
-            }
+            AddEntry(new(id, content, trackingJsonWriter));
 
             return id;
         }
@@ -48,25 +42,34 @@ namespace Bicep.Core.Emit
                 return Add(template);
             }
 
-            // Artifact IDs are content hashes, so the template's existing links stay valid.
-            foreach (var content in artifacts.SelectTokens("*.value"))
+            // Keep the existing IDs because the template links to them.
+            foreach (var (id, artifact) in artifacts)
             {
-                Add(content);
+                if ((artifact as JObject)?["value"] is { } content)
+                {
+                    AddEntry(new(id, content, TrackingJsonWriter: null));
+                }
             }
 
-            // The source file's template object is shared, so it must not be modified.
             var body = (JObject)template.DeepClone();
             body.Remove(ArtifactsPropertyName);
 
             return Add(body);
         }
 
+        private void AddEntry(ArtifactEntry entry)
+        {
+            if (entriesById.TryAdd(entry.Id, entry))
+            {
+                entries.Add(entry);
+            }
+        }
+
         /// <summary>
-        /// Computes the ID of an artifact: 64 lowercase hexadecimal characters, which is the maximum length ARM allows.
+        /// Computes the ID of an artifact as the SHA256 hash of its content.
         /// </summary>
         private static string ComputeArtifactId(JToken content)
         {
-            // Serialize without indentation so that the ID doesn't depend on formatting or platform line endings.
             var serialized = content.ToString(Formatting.None);
 
             return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(serialized)));
