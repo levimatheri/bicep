@@ -1676,10 +1676,7 @@ namespace Bicep.Core.Emit
                 {
                     emitter.EmitObjectProperty("resourceScope", () =>
                     {
-                        foreach (var (name, value) in ExpressionBuilder.BuildDeploymentModuleScopeProperties(module))
-                        {
-                            emitter.EmitProperty(name, value);
-                        }
+                        emitter.EmitProperty("id", ExpressionBuilder.BuildDeploymentModuleScopeId(module));
                     });
 
                     EmitModuleParameters(emitter, module);

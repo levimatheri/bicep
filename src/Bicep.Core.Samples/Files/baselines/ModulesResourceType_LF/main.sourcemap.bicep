@@ -14,9 +14,7 @@ module explicitName 'modules/leaf.bicep' = {
 //@      "apiVersion": "2026-10-05-preview",
 //@      "properties": {
 //@        "resourceScope": {
-//@          "scopeType": "resourceGroup",
-//@          "subscriptionId": "[subscription().subscriptionId]",
-//@          "resourceGroup": "[resourceGroup().name]"
+//@          "id": "[resourceGroup().id]"
 //@        },
 //@        "templateLink": {
 //@          "artifactId": "727cd81eada4b9c2567e4a8a87e018f196a8187fc84936c9900821f407f0aa43"
@@ -34,9 +32,7 @@ module generatedName 'modules/leaf.bicep' = {}
 //@      "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('generatedName-{0}', uniqueString('generatedName', deployment().name)))]",
 //@      "properties": {
 //@        "resourceScope": {
-//@          "scopeType": "resourceGroup",
-//@          "subscriptionId": "[subscription().subscriptionId]",
-//@          "resourceGroup": "[resourceGroup().name]"
+//@          "id": "[resourceGroup().id]"
 //@        },
 //@        "templateLink": {
 //@          "artifactId": "727cd81eada4b9c2567e4a8a87e018f196a8187fc84936c9900821f407f0aa43"
@@ -52,12 +48,10 @@ module nested 'modules/parent.bicep' = {
 //@      "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('nested-{0}', uniqueString('nested', deployment().name)))]",
 //@      "properties": {
 //@        "resourceScope": {
-//@          "scopeType": "resourceGroup",
-//@          "subscriptionId": "[subscription().subscriptionId]",
-//@          "resourceGroup": "[resourceGroup().name]"
+//@          "id": "[resourceGroup().id]"
 //@        },
 //@        "templateLink": {
-//@          "artifactId": "adc451637554c449fd2eb6307c0c78a8fda7db9e046f4703a4e7fc82ee3cc358"
+//@          "artifactId": "6e8e4dd8a6933505da576955da822a3ddaf59d66ffb9e6e9d611825007080706"
 //@        }
 //@      },
 //@      "dependsOn": [
@@ -83,9 +77,7 @@ module conditional 'modules/leaf.bicep' = if (deployConditional) {
 //@      "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('conditional-{0}', uniqueString('conditional', deployment().name)))]",
 //@      "properties": {
 //@        "resourceScope": {
-//@          "scopeType": "resourceGroup",
-//@          "subscriptionId": "[subscription().subscriptionId]",
-//@          "resourceGroup": "[resourceGroup().name]"
+//@          "id": "[resourceGroup().id]"
 //@        },
 //@        "templateLink": {
 //@          "artifactId": "727cd81eada4b9c2567e4a8a87e018f196a8187fc84936c9900821f407f0aa43"
@@ -111,9 +103,7 @@ module loop 'modules/leaf.bicep' = [for (name, i) in names: {
 //@      "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('loop-{0}-{1}', copyIndex(), uniqueString('loop', deployment().name)))]",
 //@      "properties": {
 //@        "resourceScope": {
-//@          "scopeType": "resourceGroup",
-//@          "subscriptionId": "[subscription().subscriptionId]",
-//@          "resourceGroup": "[resourceGroup().name]"
+//@          "id": "[resourceGroup().id]"
 //@        },
 //@        "templateLink": {
 //@          "artifactId": "727cd81eada4b9c2567e4a8a87e018f196a8187fc84936c9900821f407f0aa43"
@@ -138,9 +128,7 @@ module otherResourceGroup 'modules/leaf.bicep' = {
 //@      "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('otherResourceGroup-{0}', uniqueString('otherResourceGroup', deployment().name)))]",
 //@      "properties": {
 //@        "resourceScope": {
-//@          "scopeType": "resourceGroup",
-//@          "subscriptionId": "[subscription().subscriptionId]",
-//@          "resourceGroup": "other-rg"
+//@          "id": "[format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, 'other-rg')]"
 //@        },
 //@        "templateLink": {
 //@          "artifactId": "727cd81eada4b9c2567e4a8a87e018f196a8187fc84936c9900821f407f0aa43"
@@ -157,9 +145,7 @@ module otherSubscriptionResourceGroup 'modules/leaf.bicep' = {
 //@      "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('otherSubscriptionResourceGroup-{0}', uniqueString('otherSubscriptionResourceGroup', deployment().name)))]",
 //@      "properties": {
 //@        "resourceScope": {
-//@          "scopeType": "resourceGroup",
-//@          "subscriptionId": "ee44cd78-68c6-43d9-874e-e684ec8d1191",
-//@          "resourceGroup": "other-rg"
+//@          "id": "[format('/subscriptions/{0}/resourceGroups/{1}', 'ee44cd78-68c6-43d9-874e-e684ec8d1191', 'other-rg')]"
 //@        },
 //@        "templateLink": {
 //@          "artifactId": "727cd81eada4b9c2567e4a8a87e018f196a8187fc84936c9900821f407f0aa43"
@@ -176,8 +162,7 @@ module subscriptionScope 'modules/subscription.bicep' = {
 //@      "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('subscriptionScope-{0}', uniqueString('subscriptionScope', deployment().name)))]",
 //@      "properties": {
 //@        "resourceScope": {
-//@          "scopeType": "subscription",
-//@          "subscriptionId": "[subscription().subscriptionId]"
+//@          "id": "[subscription().id]"
 //@        },
 //@        "templateLink": {
 //@          "artifactId": "54ce39d4bf5c020fcc803aaa8a5551f3c9d4222f2f4a8af970385b601a8b0fd9"
@@ -194,7 +179,7 @@ module tenantScope 'modules/tenant.bicep' = {
 //@      "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('tenantScope-{0}', uniqueString('tenantScope', deployment().name)))]",
 //@      "properties": {
 //@        "resourceScope": {
-//@          "scopeType": "tenant"
+//@          "id": "/"
 //@        },
 //@        "templateLink": {
 //@          "artifactId": "3905aff65c9571811e05d80774adfdfeb1ff41974da72d6726f2973116c3065b"
@@ -212,9 +197,7 @@ module publishedWithFeatureDisabled 'modules/publishedWithFeatureDisabled.json' 
 //@      "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('publishedWithFeatureDisabled-{0}', uniqueString('publishedWithFeatureDisabled', deployment().name)))]",
 //@      "properties": {
 //@        "resourceScope": {
-//@          "scopeType": "resourceGroup",
-//@          "subscriptionId": "[subscription().subscriptionId]",
-//@          "resourceGroup": "[resourceGroup().name]"
+//@          "id": "[resourceGroup().id]"
 //@        },
 //@        "templateLink": {
 //@          "artifactId": "c1ec9913e0e9cfbede92f6bd15a8aae478bfad662014ae54c29f9633a946cf91"
@@ -229,12 +212,10 @@ module publishedWithFeatureEnabled 'modules/publishedWithFeatureEnabled.json' = 
 //@      "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('publishedWithFeatureEnabled-{0}', uniqueString('publishedWithFeatureEnabled', deployment().name)))]",
 //@      "properties": {
 //@        "resourceScope": {
-//@          "scopeType": "resourceGroup",
-//@          "subscriptionId": "[subscription().subscriptionId]",
-//@          "resourceGroup": "[resourceGroup().name]"
+//@          "id": "[resourceGroup().id]"
 //@        },
 //@        "templateLink": {
-//@          "artifactId": "65809f5f270b33a99dd4e85c25a62dfd73dce8bc39eb3e10678efcc17f6d6fbe"
+//@          "artifactId": "d4fcfa8a31cf4b3aea8b5f5d7e07a562e031485cee7b6d0d11d5db531c1ea323"
 //@        }
 //@      }
 //@    }

@@ -59,82 +59,48 @@ namespace Bicep.Core.IntegrationTests
 
             // Artifact IDs are the SHA-256 hashes of the artifacts' minified content.
             const string leafId = "f598304bf55d9b5781068e6201387e5d7fdc15f7103c8dfcd6f1f36a3326bfa9";
-            const string outerId = "5f29d30d53917c0fe907f09d7a0d7bba979b9592f034ff5cdaf846ddf8142cd0";
+            const string outerId = "4d172d98edd91dc9079c6d2f3cd27ccd9bbdf8ea0a98abf3fb478cff44d1c2f6";
 
-            const string experimentalWarning = "This template uses ARM features that are experimental. Experimental features should be enabled for testing purposes only, as there are no guarantees about the quality or stability of these features. Do not enable these settings for any production usage, or your production environment may be subject to breaking.";
-
-            template.ToString().Should().DeepEqualJson($$"""
+            var resources = template["resources"]!;
+            resources["outer"]!.ToString().Should().DeepEqualJson($$"""
             {
-              "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-              "languageVersion": "2.1-experimental",
-              "contentVersion": "1.0.0.0",
-              "metadata": {
-                "_EXPERIMENTAL_WARNING": "{{experimentalWarning}}",
-                "_EXPERIMENTAL_FEATURES_ENABLED": ["Enable modules resource type"],
-                "_generator": { "name": "bicep", "version": "dev", "templateHash": "2109333889735382533" }
-              },
-              "resources": {
-                "outer": {
-                  "type": "Microsoft.Resources/deployments/modules",
-                  "apiVersion": "2026-10-05-preview",
-                  "name": "[format('{0}/{1}', split(deployment().name, '/')[0], 'outer')]",
-                  "properties": {
-                    "resourceScope": { "scopeType": "resourceGroup", "subscriptionId": "[subscription().subscriptionId]", "resourceGroup": "[resourceGroup().name]" },
-                    "parameters": { "p": { "value": "v" } },
-                    "templateLink": { "artifactId": "{{outerId}}" }
-                  }
-                },
-                "leaf": {
-                  "type": "Microsoft.Resources/deployments/modules",
-                  "apiVersion": "2026-10-05-preview",
-                  "name": "[format('{0}/{1}', split(deployment().name, '/')[0], 'leaf')]",
-                  "properties": {
-                    "resourceScope": { "scopeType": "resourceGroup", "subscriptionId": "[subscription().subscriptionId]", "resourceGroup": "[resourceGroup().name]" },
-                    "templateLink": { "artifactId": "{{leafId}}" }
-                  }
-                }
-              },
-              "outputs": {
-                "o": { "type": "string", "value": "[reference('outer').outputs.o.value]" }
-              },
-              "artifacts": {
-                "{{leafId}}": {
-                  "value": {
-                    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                    "languageVersion": "2.1-experimental",
-                    "contentVersion": "1.0.0.0",
-                    "metadata": {
-                      "_EXPERIMENTAL_WARNING": "{{experimentalWarning}}",
-                      "_EXPERIMENTAL_FEATURES_ENABLED": ["Enable modules resource type"],
-                      "_generator": { "name": "bicep", "version": "dev", "templateHash": "12116482876536332082" }
-                    },
-                    "resources": {}
-                  }
-                },
-                "{{outerId}}": {
-                  "value": {
-                    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                    "languageVersion": "2.1-experimental",
-                    "contentVersion": "1.0.0.0",
-                    "metadata": {
-                      "_EXPERIMENTAL_WARNING": "{{experimentalWarning}}",
-                      "_EXPERIMENTAL_FEATURES_ENABLED": ["Enable modules resource type"],
-                      "_generator": { "name": "bicep", "version": "dev", "templateHash": "5451641967324260779" }
-                    },
-                    "parameters": { "p": { "type": "string" } },
-                    "resources": {
-                      "inner": {
-                        "type": "Microsoft.Resources/deployments/modules",
-                        "apiVersion": "2026-10-05-preview",
-                        "name": "[format('{0}/{1}', split(deployment().name, '/')[0], 'inner')]",
-                        "properties": {
-                          "resourceScope": { "scopeType": "resourceGroup", "subscriptionId": "[subscription().subscriptionId]", "resourceGroup": "[resourceGroup().name]" },
-                          "templateLink": { "artifactId": "{{leafId}}" }
-                        }
-                      }
-                    },
-                    "outputs": { "o": { "type": "string", "value": "[parameters('p')]" } }
-                  }
+              "type": "Microsoft.Resources/deployments/modules",
+              "apiVersion": "2026-10-05-preview",
+              "name": "[format('{0}/{1}', split(deployment().name, '/')[0], 'outer')]",
+              "properties": {
+                "resourceScope": { "id": "[resourceGroup().id]" },
+                "parameters": { "p": { "value": "v" } },
+                "templateLink": { "artifactId": "{{outerId}}" }
+              }
+            }
+            """);
+
+            resources["leaf"]!.ToString().Should().DeepEqualJson($$"""
+            {
+              "type": "Microsoft.Resources/deployments/modules",
+              "apiVersion": "2026-10-05-preview",
+              "name": "[format('{0}/{1}', split(deployment().name, '/')[0], 'leaf')]",
+              "properties": {
+                "resourceScope": { "id": "[resourceGroup().id]" },
+                "templateLink": { "artifactId": "{{leafId}}" }
+              }
+            }
+            """);
+
+            var artifacts = (JObject)template["artifacts"]!;
+            artifacts.Properties().Select(x => x.Name).Should().BeEquivalentTo(leafId, outerId);
+
+            var outerTemplate = artifacts[outerId]!["value"]!;
+            outerTemplate["artifacts"].Should().BeNull();
+            outerTemplate["resources"]!.ToString().Should().DeepEqualJson($$"""
+            {
+              "inner": {
+                "type": "Microsoft.Resources/deployments/modules",
+                "apiVersion": "2026-10-05-preview",
+                "name": "[format('{0}/{1}', split(deployment().name, '/')[0], 'inner')]",
+                "properties": {
+                  "resourceScope": { "id": "[resourceGroup().id]" },
+                  "templateLink": { "artifactId": "{{leafId}}" }
                 }
               }
             }
@@ -156,31 +122,46 @@ namespace Bicep.Core.IntegrationTests
                     module otherSubscription 'mod.bicep' = {
                       scope: resourceGroup('sub', 'rg')
                     }
+
+                    param useOther bool
+                    module ternaryGroup 'mod.bicep' = {
+                      scope: resourceGroup(useOther ? 'rg' : 'other')
+                    }
+
+                    module ternarySubscription 'mod.bicep' = {
+                      scope: resourceGroup(useOther ? 'sub' : 'otherSub', 'rg')
+                    }
                     """),
                 ("mod.bicep", "targetScope = 'resourceGroup'"));
 
             var resources = template["resources"]!;
             resources["current"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
             {
-              "scopeType": "resourceGroup",
-              "subscriptionId": "[subscription().subscriptionId]",
-              "resourceGroup": "[resourceGroup().name]"
+              "id": "[resourceGroup().id]"
             }
             """);
 
             resources["otherGroup"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
             {
-              "scopeType": "resourceGroup",
-              "subscriptionId": "[subscription().subscriptionId]",
-              "resourceGroup": "rg"
+              "id": "[format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, 'rg')]"
             }
             """);
 
             resources["otherSubscription"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
             {
-              "scopeType": "resourceGroup",
-              "subscriptionId": "sub",
-              "resourceGroup": "rg"
+              "id": "[format('/subscriptions/{0}/resourceGroups/{1}', 'sub', 'rg')]"
+            }
+            """);
+
+            resources["ternaryGroup"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "id": "[format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, if(parameters('useOther'), 'rg', 'other'))]"
+            }
+            """);
+
+            resources["ternarySubscription"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "id": "[format('/subscriptions/{0}/resourceGroups/{1}', if(parameters('useOther'), 'sub', 'otherSub'), 'rg')]"
             }
             """);
         }
@@ -198,21 +179,30 @@ namespace Bicep.Core.IntegrationTests
                     module other 'mod.bicep' = {
                       scope: subscription('sub')
                     }
+
+                    param useOther bool
+                    module ternary 'mod.bicep' = {
+                      scope: subscription(useOther ? 'sub' : 'other')
+                    }
                     """),
                 ("mod.bicep", "targetScope = 'subscription'"));
 
             var resources = template["resources"]!;
             resources["current"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
             {
-              "scopeType": "subscription",
-              "subscriptionId": "[subscription().subscriptionId]"
+              "id": "[subscription().id]"
             }
             """);
 
             resources["other"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
             {
-              "scopeType": "subscription",
-              "subscriptionId": "sub"
+              "id": "[format('/subscriptions/{0}', 'sub')]"
+            }
+            """);
+
+            resources["ternary"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "id": "[format('/subscriptions/{0}', if(parameters('useOther'), 'sub', 'other'))]"
             }
             """);
         }
@@ -239,28 +229,36 @@ namespace Bicep.Core.IntegrationTests
                     module viaExisting 'mod.bicep' = {
                       scope: existingGroup
                     }
+
+                    param useOther bool
+                    module ternary 'mod.bicep' = {
+                      scope: managementGroup(useOther ? 'mg' : 'other')
+                    }
                     """),
                 ("mod.bicep", "targetScope = 'managementGroup'"));
 
             var resources = template["resources"]!;
             resources["current"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
             {
-              "scopeType": "managementGroup",
-              "managementGroupId": "[managementGroup().name]"
+              "id": "[managementGroup().id]"
             }
             """);
 
             resources["other"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
             {
-              "scopeType": "managementGroup",
-              "managementGroupId": "mg"
+              "id": "[tenantResourceId('Microsoft.Management/managementGroups', 'mg')]"
             }
             """);
 
             resources["viaExisting"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
             {
-              "scopeType": "managementGroup",
-              "managementGroupId": "existing-mg"
+              "id": "[tenantResourceId('Microsoft.Management/managementGroups', 'existing-mg')]"
+            }
+            """);
+
+            resources["ternary"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
+            {
+              "id": "[tenantResourceId('Microsoft.Management/managementGroups', if(parameters('useOther'), 'mg', 'other'))]"
             }
             """);
         }
@@ -284,13 +282,13 @@ namespace Bicep.Core.IntegrationTests
             var resources = template["resources"]!;
             resources["current"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
             {
-              "scopeType": "tenant"
+              "id": "/"
             }
             """);
 
             resources["explicit"]!["properties"]!["resourceScope"]!.ToString().Should().DeepEqualJson("""
             {
-              "scopeType": "tenant"
+              "id": "/"
             }
             """);
         }
@@ -320,9 +318,7 @@ namespace Bicep.Core.IntegrationTests
             module["name"]!.ToString().Should().Be("[format('{0}/{1}', split(deployment().name, '/')[0], format('mods-{0}-{1}', copyIndex(), uniqueString('mods', deployment().name)))]");
             module.SelectToken("properties.resourceScope")!.ToString().Should().DeepEqualJson("""
             {
-              "scopeType": "resourceGroup",
-              "subscriptionId": "[subscription().subscriptionId]",
-              "resourceGroup": "[parameters('names')[copyIndex()]]"
+              "id": "[format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('names')[copyIndex()])]"
             }
             """);
         }

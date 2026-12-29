@@ -9,8 +9,8 @@
     ],
     "_generator": {
       "name": "bicep",
-      "version": "0.50.82.63587",
-      "templateHash": "9593230931238925030"
+      "version": "0.50.83.8652",
+      "templateHash": "1886545167756895033"
     }
   },
   "parameters": {
@@ -26,9 +26,7 @@
       "name": "[format('{0}/{1}', split(deployment().name, '/')[0], format('leaf-{0}', uniqueString('leaf', deployment().name)))]",
       "properties": {
         "resourceScope": {
-          "scopeType": "resourceGroup",
-          "subscriptionId": "[subscription().subscriptionId]",
-          "resourceGroup": "[resourceGroup().name]"
+          "id": "[resourceGroup().id]"
         },
         "parameters": {
           "text": {
@@ -36,7 +34,7 @@
           }
         },
         "templateLink": {
-          "artifactId": "a953bb79dee556387acb06e6ebe4f0f5b366894691a9548fba231277f0d78f55"
+          "artifactId": "3a290bb4f21a8ea5372ddaedd18e0a4ccbc24e77a634bd195440307ee2a10840"
         }
       }
     }
@@ -48,7 +46,7 @@
     }
   },
   "artifacts": {
-    "a953bb79dee556387acb06e6ebe4f0f5b366894691a9548fba231277f0d78f55": {
+    "3a290bb4f21a8ea5372ddaedd18e0a4ccbc24e77a634bd195440307ee2a10840": {
       "value": {
         "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
         "languageVersion": "2.1-experimental",
@@ -60,8 +58,8 @@
           ],
           "_generator": {
             "name": "bicep",
-            "version": "0.50.82.63587",
-            "templateHash": "249307874831856961"
+            "version": "0.50.83.8652",
+            "templateHash": "11714465394561285996"
           }
         },
         "parameters": {
